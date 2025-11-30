@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tính Toán Dinh Dưỡng Sơ Sinh (TPN & Enteral)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f9ff; }
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); padding: 20px; margin-bottom: 20px; }
+        .section-title { font-size: 1.1rem; font-weight: 700; color: #0284c7; margin-bottom: 12px; border-bottom: 2px solid #e0f2fe; padding-bottom: 5px; }
+        .input-group label { display: block; font-size: 0.9rem; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .input-group input, .input-group select { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; transition: border-color 0.2s; }
+        .input-group input:focus { border-color: #0284c7; ring: 2px solid #bae6fd; }
+        .result-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; }
+        .result-row:last-child { border-bottom: none; }
+        .result-label { color: #64748b; font-size: 0.95rem; }
+        .result-val { font-weight: 700; color: #0f172a; }
+        .highlight { color: #0369a1; }
+        .danger { color: #ef4444; }
+        .success { color: #22c55e; }
+        
+        @media print {
+            .no-print { display: none; }
+            body { background: white; }
+            .card { box-shadow: none; border: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-sky-800 uppercase">Phần Mềm Tính Toán Dinh Dưỡng Sơ Sinh</h1>
+            <p class="text-slate-500 mt-2">Quy tắc làm tròn: 1 chữ số thập phân (Step-by-step)</p>
+        </header>
+
+        <form id="calcForm" oninput="calculate()" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <!-- Cột Trái: Input Dữ Liệu -->
+            <div class="space-y-6">
+                
+                <!-- 1. Thông tin bệnh nhân -->
+                <div class="card border-l-4 border-sky-500">
+                    <h2 class="section-title"><i class="fas fa-baby-carriage mr-2"></i>Thông Tin Bệnh Nhân</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="input-group">
+                            <label>Cân nặng hiện tại (gram) <span class="text-red-500">*</span></label>
+                            <input type="number" id="weight" placeholder="VD: 1500" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Ngày tính toán</label>
+                            <input type="date" id="dateCurrent">
+                        </div>
+                        <div class="input-group">
+                            <label>Ngày sinh (DOB)</label>
+                            <input type="date" id="dob">
+                        </div>
+                        <div class="input-group">
+                            <label>Tuổi thai lúc sinh</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="gaWeeks" placeholder="Tuần" class="w-1/2">
+                                <input type="number" id="gaDays" placeholder="Ngày" class="w-1/2">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 p-2 bg-sky-50 rounded text-sm text-sky-800 font-semibold text-center">
+                        PMA hiện tại: <span id="pmaDisplay">-- tuần -- ngày</span>
+                    </div>
+                </div>
+
+                <!-- 2. Dịch pha tĩnh mạch (TPN) -->
+                <div class="card border-l-4 border-blue-500">
+                    <h2 class="section-title"><i class="fas fa-syringe mr-2"></i>Dịch Pha Tĩnh Mạch (Trong Chai)</h2>
+                    <p class="text-xs text-gray-500 mb-3 italic">Nhập thể tích (ml) bơm vào chai.</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="input-group">
+                            <label>Dextrose 10% (ml)</label>
+                            <input type="number" id="volD10" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label>Dextrose 30% (ml)</label>
+                            <input type="number" id="volD30" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label>Acid Amin 6.5% (ml)</label>
+                            <input type="number" id="volAA" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label>NaCl 10% (ml)</label>
+                            <input type="number" id="volNaCl" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label>Calci Gluconate 10% (ml)</label>
+                            <input type="number" id="volCa" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label>KCl 10% (ml)</label>
+                            <input type="number" id="volK" value="0">
+                        </div>
+                        
+                        <!-- Mới bổ sung -->
+                        <div class="input-group">
+                            <label class="text-indigo-600">Junimin (Vi lượng) (ml)</label>
+                            <input type="number" id="volJunimin" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="text-indigo-600">Phosphorus Aguettant (ml)</label>
+                            <input type="number" id="volPhos" value="0">
+                        </div>
+
+                        <div class="input-group col-span-2 bg-blue-50 p-2 rounded border border-blue-200 mt-2">
+                            <label class="text-blue-800 font-bold">Tốc độ truyền (ml/giờ)</label>
+                            <input type="number" id="rateIV" placeholder="VD: 5.5" step="0.1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Lipid & Sữa -->
+                <div class="card border-l-4 border-green-500">
+                    <h2 class="section-title"><i class="fas fa-prescription-bottle mr-2"></i>Lipid & Sữa (24h)</h2>
+                    
+                    <div class="mb-4">
+                        <label class="font-bold text-gray-700 text-sm mb-1 block">Lipid (Truyền riêng)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="input-group">
+                                <label>Số ml / 24h</label>
+                                <input type="number" id="volLipid" value="0">
+                            </div>
+                            <div class="input-group">
+                                <label>Loại Lipid</label>
+                                <select id="typeLipid">
+                                    <option value="20">20% (0.2g fat/ml)</option>
+                                    <option value="10">10% (0.1g fat/ml)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">*Công thức: 1g chất béo = 9 kcal.</p>
+                    </div>
+
+                    <div class="border-t pt-3">
+                        <label class="font-bold text-gray-700 text-sm mb-1 block">Nuôi ăn tiêu hóa (Sữa)</label>
+                        <div class="input-group mb-2">
+                            <label>Loại sữa</label>
+                            <select id="milkType">
+                                <option value="termBM">Sữa mẹ trẻ đủ tháng</option>
+                                <option value="pretermBM">Sữa mẹ trẻ sinh non</option>
+                                <option value="optimum">Optimum Gold 1</option>
+                                <option value="pretermFormula">Sữa sinh non</option>
+                                <option value="special">Sữa đặc biệt</option>
+                                <option value="hydrolyzed">Sữa thủy phân</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Tổng lượng sữa (ml/24h)</label>
+                            <input type="number" id="volMilk" value="0">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Cột Phải: Kết Quả -->
+            <div class="space-y-6">
+                
+                <!-- Kết quả Tĩnh mạch -->
+                <div class="card border-l-4 border-purple-500">
+                    <h2 class="section-title text-purple-700">1. Dinh Dưỡng Tĩnh Mạch (TPN)</h2>
+                    <div class="result-row">
+                        <span class="result-label">Tổng dịch TPN thực nhận (24h):</span>
+                        <span class="result-val" id="resRealVolIV">0 ml</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">Dextrose (GIR):</span>
+                        <span class="result-val"><span id="resGir">0</span> g/kg</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">Protein (Acid Amin):</span>
+                        <span class="result-val"><span id="resProIV">0</span> g/kg</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">Lipid:</span>
+                        <span class="result-val"><span id="resLipid">0</span> g/kg</span>
+                    </div>
+                    <div class="result-row bg-purple-50 mt-1 p-1 rounded">
+                        <span class="result-label font-bold text-purple-800">Năng lượng TPN (đã làm tròn):</span>
+                        <span class="result-val text-purple-800"><span id="resKcalIV">0</span> kcal/kg</span>
+                    </div>
+                    <div class="text-xs text-gray-400 text-right mt-1 italic">
+                        (Dex: <span id="debugKcalDex">0</span> + Pro: <span id="debugKcalPro">0</span> + Lip: <span id="debugKcalLip">0</span>)
+                    </div>
+                </div>
+
+                <!-- Kết quả Tiêu hóa -->
+                <div class="card border-l-4 border-orange-500">
+                    <h2 class="section-title text-orange-700">2. Dinh Dưỡng Tiêu Hóa (Enteral)</h2>
+                    <div class="result-row">
+                        <span class="result-label">Protein:</span>
+                        <span class="result-val"><span id="resProEnt">0</span> g/kg</span>
+                    </div>
+                    <div class="result-row bg-orange-50 mt-1 p-1 rounded">
+                        <span class="result-label font-bold text-orange-800">Năng lượng Enteral:</span>
+                        <span class="result-val text-orange-800"><span id="resKcalEnt">0</span> kcal/kg</span>
+                    </div>
+                </div>
+
+                <!-- Tổng hợp & So sánh -->
+                <div class="card border-l-4 border-indigo-600 ring-2 ring-indigo-50">
+                    <h2 class="section-title text-indigo-800">3. Tổng Hợp & Đánh Giá</h2>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="bg-gray-50 p-3 rounded text-center">
+                            <div class="text-xs text-gray-500 uppercase font-bold">Tổng Năng Lượng</div>
+                            <div class="text-2xl font-bold text-indigo-600"><span id="totalKcal">0</span></div>
+                            <div class="text-xs text-gray-400">kcal/kg/ngày</div>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded text-center">
+                            <div class="text-xs text-gray-500 uppercase font-bold">Tổng Protein</div>
+                            <div class="text-2xl font-bold text-indigo-600"><span id="totalPro">0</span></div>
+                            <div class="text-xs text-gray-400">g/kg/ngày</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4 text-sm">
+                        <div class="flex justify-between mb-1">
+                            <span>Tỷ lệ từ Tiêu hóa (Enteral):</span>
+                            <span class="font-bold text-gray-700"><span id="pctKcalEnt">0</span>% Năng lượng</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div class="bg-orange-500 h-2.5 rounded-full" id="barKcalEnt" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <h3 class="font-bold text-gray-700 mt-4 mb-2 border-b">So sánh với Nhu cầu ước tính</h3>
+                    
+                    <div class="result-row">
+                        <span class="result-label">Nhu cầu NL ước tính (Weighted):</span>
+                        <span class="result-val"><span id="targetKcal">0</span> kcal/kg</span>
+                    </div>
+                    <div class="result-row mb-2">
+                        <span class="result-label">Đạt tỷ lệ:</span>
+                        <span class="result-val" id="ratioKcal">0%</span>
+                    </div>
+
+                    <div class="result-row">
+                        <span class="result-label">Nhu cầu Protein ước tính (Weighted):</span>
+                        <span class="result-val"><span id="targetPro">0</span> g/kg</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">Đạt tỷ lệ:</span>
+                        <span class="result-val" id="ratioPro">0%</span>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+
+        <div class="text-center text-xs text-gray-400 mt-8 mb-12">
+            <p>Quy tắc: Các kết quả trung gian được làm tròn 1 số thập phân trước khi dùng cho phép tính tiếp theo.</p>
+            <p>Dextrose 3.4 kcal/g | Protein 4 kcal/g | Lipid 9 kcal/g.</p>
+        </div>
+    </div>
+
+<script>
+    // Hàm làm tròn 1 chữ số thập phân chuẩn y khoa (Round half up)
+    function round1(num) {
+        return Math.round((num + Number.EPSILON) * 10) / 10;
+    }
+
+    // --- DATABASE ---
+    const milkData = {
+        termBM: { kcal: 68, pro: 1.05 },
+        pretermBM: { kcal: 67, pro: 1.4 },
+        optimum: { kcal: 67, pro: 1.4 },
+        pretermFormula: { kcal: 80.8, pro: 2.7 },
+        special: { kcal: 81.2, pro: 2.4 },
+        hydrolyzed: { kcal: 68, pro: 1.9 }
+    };
+
+    const targets = [
+        { max: 34, ivKcal: 98, ivPro: 3.5, entKcal: 120, entPro: 4.0 },       // < 34 tuần
+        { max: 37, ivKcal: 105, ivPro: 3.25, entKcal: 128, entPro: 3.1 },     // 34 - <37 tuần
+        { max: 100, ivKcal: 99, ivPro: 2.75, entKcal: 113, entPro: 2.25 }     // >= 37 tuần
+    ];
+
+    document.getElementById('dateCurrent').valueAsDate = new Date();
+
+    function calculate() {
+        // --- 1. LẤY DỮ LIỆU INPUT ---
+        const weightGram = parseFloat(document.getElementById('weight').value) || 0;
+        const weightKg = weightGram / 1000; // Giữ nguyên độ chính xác cân nặng để chia
+
+        const dateCurrent = new Date(document.getElementById('dateCurrent').value);
+        const dob = new Date(document.getElementById('dob').value);
+        const gaWeeks = parseFloat(document.getElementById('gaWeeks').value) || 0;
+        const gaDays = parseFloat(document.getElementById('gaDays').value) || 0;
+
+        // Dịch pha (TPN)
+        const volD10 = parseFloat(document.getElementById('volD10').value) || 0;
+        const volD30 = parseFloat(document.getElementById('volD30').value) || 0;
+        const volAA = parseFloat(document.getElementById('volAA').value) || 0;
+        const volNaCl = parseFloat(document.getElementById('volNaCl').value) || 0;
+        const volCa = parseFloat(document.getElementById('volCa').value) || 0;
+        const volK = parseFloat(document.getElementById('volK').value) || 0;
+        const volJunimin = parseFloat(document.getElementById('volJunimin').value) || 0;
+        const volPhos = parseFloat(document.getElementById('volPhos').value) || 0;
+        
+        const rateIV = parseFloat(document.getElementById('rateIV').value) || 0;
+
+        // Lipid
+        const volLipid = parseFloat(document.getElementById('volLipid').value) || 0;
+        const typeLipid = parseInt(document.getElementById('typeLipid').value); 
+        
+        // Sữa
+        const volMilk = parseFloat(document.getElementById('volMilk').value) || 0;
+        const milkType = document.getElementById('milkType').value;
+
+        // --- 2. TÍNH TUỔI THAI (PMA) ---
+        let pmaWeeksTotal = 0;
+        if (document.getElementById('dob').value && document.getElementById('gaWeeks').value) {
+            const diffTime = Math.abs(dateCurrent - dob);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+            const totalGestationalDays = (gaWeeks * 7) + gaDays + diffDays;
+            
+            pmaWeeksTotal = totalGestationalDays / 7;
+            const pmaWeeks = Math.floor(pmaWeeksTotal);
+            const pmaDaysRemain = totalGestationalDays % 7;
+            
+            document.getElementById('pmaDisplay').innerText = `${pmaWeeks} tuần ${pmaDaysRemain} ngày`;
+        } else {
+            document.getElementById('pmaDisplay').innerText = "-- tuần -- ngày";
+        }
+
+        if (weightKg <= 0) return; 
+
+        // --- 3. XỬ LÝ DỊCH TĨNH MẠCH (IV) ---
+        // Tổng thể tích chai dịch (Bao gồm Junimin và Phosphore)
+        const totalBagVol = volD10 + volD30 + volAA + volNaCl + volCa + volK + volJunimin + volPhos;
+        // Tổng volume này thường không làm tròn khi tính toán pha chế, nhưng ở đây ta cần tính Total Volume thực nhận.
+        
+        // Volume thực nhận = Rate * 24h
+        // STEP: Tính toán và làm tròn
+        const realVolInfused = round1(rateIV * 24); 
+        document.getElementById('resRealVolIV').innerText = realVolInfused.toFixed(1) + " ml";
+
+        // Scale Factor: Tỷ lệ dịch vào người / Tổng dịch pha
+        // Lưu ý: Scale factor là tỷ lệ, ta giữ độ chính xác cao để nhân, hoặc làm tròn?
+        // Theo yêu cầu "tính toán sau dựa trên kết quả đã làm tròn trước đó", nghĩa là ta lấy realVolInfused (đã round) chia cho totalBagVol.
+        let scaleFactor = 0;
+        if (totalBagVol > 0) {
+            scaleFactor = realVolInfused / totalBagVol;
+        }
+
+        // --- IV DEXTROSE ---
+        // 1. Tính tổng g trong chai
+        const gD10_bag = volD10 * 0.10;
+        const gD30_bag = volD30 * 0.30;
+        const gDex_total_bag = round1(gD10_bag + gD30_bag); // Làm tròn lượng tổng trong chai
+
+        // 2. Tính g thực nhận (dựa trên scaleFactor)
+        const gDex_received = round1(gDex_total_bag * scaleFactor);
+
+        // 3. Tính g/kg -> LÀM TRÒN
+        const ivDexPerKg = round1(gDex_received / weightKg);
+
+        // 4. Tính Kcal từ Dextrose (dựa trên g/kg ĐÃ LÀM TRÒN)
+        const kcalFromDexPerKg = round1(ivDexPerKg * 3.4);
+
+        // --- IV PROTEIN ---
+        // 1. Tính tổng g trong chai
+        const gAA_total_bag = round1(volAA * 0.065);
+        
+        // 2. Tính g thực nhận
+        const gAA_received = round1(gAA_total_bag * scaleFactor);
+
+        // 3. Tính g/kg -> LÀM TRÒN
+        const ivProPerKg = round1(gAA_received / weightKg);
+
+        // 4. Tính Kcal từ Protein (dựa trên g/kg ĐÃ LÀM TRÒN)
+        const kcalFromProPerKg = round1(ivProPerKg * 4.0);
+
+
+        // --- IV LIPID ---
+        // 1. Tính g Lipid thực nhận
+        let gLipid_raw = 0;
+        if (typeLipid === 20) gLipid_raw = volLipid * 0.2;
+        else gLipid_raw = volLipid * 0.1;
+        
+        const gLipid_received = round1(gLipid_raw);
+
+        // 2. Tính g/kg -> LÀM TRÒN
+        const ivLipidPerKg = round1(gLipid_received / weightKg);
+
+        // 3. Tính Kcal từ Lipid (dựa trên g/kg ĐÃ LÀM TRÒN) - Theo quy tắc mới 9kcal/g
+        const kcalFromLipidPerKg = round1(ivLipidPerKg * 9.0);
+
+        // --- TỔNG IV KCAL ---
+        // Cộng các số đã làm tròn
+        const ivKcalPerKg = round1(kcalFromDexPerKg + kcalFromProPerKg + kcalFromLipidPerKg);
+
+        // Update UI IV
+        document.getElementById('resGir').innerText = ivDexPerKg.toFixed(1);
+        document.getElementById('resProIV').innerText = ivProPerKg.toFixed(1);
+        document.getElementById('resLipid').innerText = ivLipidPerKg.toFixed(1);
+        document.getElementById('resKcalIV').innerText = ivKcalPerKg.toFixed(1);
+
+        // Debug text nhỏ để bác sĩ kiểm tra cộng
+        document.getElementById('debugKcalDex').innerText = kcalFromDexPerKg.toFixed(1);
+        document.getElementById('debugKcalPro').innerText = kcalFromProPerKg.toFixed(1);
+        document.getElementById('debugKcalLip').innerText = kcalFromLipidPerKg.toFixed(1);
+
+
+        // --- 4. XỬ LÝ DINH DƯỠNG TIÊU HÓA (ENTERAL) ---
+        const milkInfo = milkData[milkType];
+        
+        // 1. Tính tổng Kcal, Pro từ sữa (dựa trên thể tích nhập vào)
+        // Kcal/100ml -> Kcal/ml = value / 100
+        const entKcalTotal = round1(volMilk * (milkInfo.kcal / 100));
+        const entProTotal = round1(volMilk * (milkInfo.pro / 100));
+
+        // 2. Tính /kg -> LÀM TRÒN
+        const entKcalPerKg = round1(entKcalTotal / weightKg);
+        const entProPerKg = round1(entProTotal / weightKg);
+
+        document.getElementById('resKcalEnt').innerText = entKcalPerKg.toFixed(1);
+        document.getElementById('resProEnt').innerText = entProPerKg.toFixed(1);
+
+        // --- 5. TỔNG HỢP ---
+        // Cộng các kết quả đã làm tròn của IV và Enteral
+        const grandTotalKcalPerKg = round1(ivKcalPerKg + entKcalPerKg);
+        const grandTotalProPerKg = round1(ivProPerKg + entProPerKg);
+
+        document.getElementById('totalKcal').innerText = grandTotalKcalPerKg.toFixed(1);
+        document.getElementById('totalPro').innerText = grandTotalProPerKg.toFixed(1);
+
+        // Tỷ lệ phần trăm
+        let pctKcalEnt = 0;
+        let pctProEnt = 0;
+        
+        if (grandTotalKcalPerKg > 0) {
+            // Tính % xong làm tròn 1 số thập phân (ví dụ 33.3%)
+            pctKcalEnt = round1((entKcalPerKg / grandTotalKcalPerKg) * 100);
+        }
+        if (grandTotalProPerKg > 0) {
+            pctProEnt = round1((entProPerKg / grandTotalProPerKg) * 100);
+        }
+
+        document.getElementById('pctKcalEnt').innerText = pctKcalEnt.toFixed(1);
+        document.getElementById('barKcalEnt').style.width = pctKcalEnt + "%";
+
+        // --- 6. NHU CẦU ƯỚC TÍNH (WEIGHTED TARGET) ---
+        // Dùng % đã làm tròn để tính weight
+        // weightIV = (100 - pctKcalEnt) / 100
+        
+        let targetObj = null;
+        if (pmaWeeksTotal < 34) targetObj = targets[0];
+        else if (pmaWeeksTotal < 37) targetObj = targets[1];
+        else targetObj = targets[2];
+
+        // Convert % (vd 33.3) thành tỷ lệ (0.333) để nhân
+        const ratioEnt_Kcal = pctKcalEnt / 100;
+        const ratioIV_Kcal = (100 - pctKcalEnt) / 100;
+
+        const ratioEnt_Pro = pctProEnt / 100;
+        const ratioIV_Pro = (100 - pctProEnt) / 100;
+
+        // Tính Target dựa trên tỷ lệ
+        const targetKcalVal_Raw = (targetObj.ivKcal * ratioIV_Kcal) + (targetObj.entKcal * ratioEnt_Kcal);
+        const targetKcalVal = round1(targetKcalVal_Raw);
+
+        const targetProVal_Raw = (targetObj.ivPro * ratioIV_Pro) + (targetObj.entPro * ratioEnt_Pro);
+        const targetProVal = round1(targetProVal_Raw);
+
+        document.getElementById('targetKcal').innerText = targetKcalVal.toFixed(1);
+        document.getElementById('targetPro').innerText = targetProVal.toFixed(1);
+
+        // --- 7. SO SÁNH ---
+        // Dùng kết quả đã làm tròn để chia
+        let ratioKcal = 0; 
+        if(targetKcalVal > 0) ratioKcal = round1((grandTotalKcalPerKg / targetKcalVal) * 100);
+
+        let ratioPro = 0;
+        if(targetProVal > 0) ratioPro = round1((grandTotalProPerKg / targetProVal) * 100);
+
+        const elRatioKcal = document.getElementById('ratioKcal');
+        elRatioKcal.innerText = ratioKcal.toFixed(1) + "%";
+        styleRatio(elRatioKcal, ratioKcal);
+
+        const elRatioPro = document.getElementById('ratioPro');
+        elRatioPro.innerText = ratioPro.toFixed(1) + "%";
+        styleRatio(elRatioPro, ratioPro);
+    }
+
+    function styleRatio(element, ratio) {
+        element.className = "result-val font-bold";
+        if (ratio < 80) element.classList.add("text-red-500");
+        else if (ratio > 110) element.classList.add("text-orange-500");
+        else element.classList.add("text-green-600");
+    }
+</script>
+
+</body>
+</html>
